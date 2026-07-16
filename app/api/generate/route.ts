@@ -15,37 +15,49 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = await req.json().catch(() => ({} as Record<string, unknown>));
-  const prompt = String((body as any).prompt ?? "").trim();
-  if (!prompt) {
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const customMode = Boolean(body.customMode);
+  const instrumental = Boolean(body.instrumental);
+  const model = String(body.model || "V4_5");
+  // In simple mode `prompt` is a description; in custom mode it holds the lyrics.
+  const prompt = String(body.prompt ?? "").trim();
+  const style = String(body.style ?? "").trim();
+  const title = String(body.title ?? "").trim();
+
+  // Validation differs by mode (mirrors the Suno API's requirements).
+  if (customMode) {
+    if (!title) return NextResponse.json({ error: "Add a title for your song." }, { status: 400 });
+    if (!style) return NextResponse.json({ error: "Add a music style (e.g. “acoustic indie-folk”)." }, { status: 400 });
+    if (!instrumental && !prompt) {
+      return NextResponse.json(
+        { error: "Add lyrics, or switch on Instrumental." },
+        { status: 400 }
+      );
+    }
+  } else if (!prompt) {
     return NextResponse.json({ error: "Please describe the music you want to create." }, { status: 400 });
   }
 
-  const customMode = Boolean((body as any).customMode);
   const payload: Record<string, unknown> = {
-    prompt,
     customMode,
-    instrumental: Boolean((body as any).instrumental),
-    model: String((body as any).model || "V4_5"),
+    instrumental,
+    model,
     // Polling is used to fetch results, so this callback need not be reachable,
     // but the API requires the field to be present.
     callBackUrl: process.env.SUNO_CALLBACK_URL || "https://example.com/suno-callback",
   };
-
-  // In custom mode, style + title are required by the Suno API.
+  // Omit prompt for instrumental custom songs (no lyrics).
+  if (prompt) payload.prompt = prompt;
   if (customMode) {
-    if ((body as any).style) payload.style = String((body as any).style);
-    if ((body as any).title) payload.title = String((body as any).title);
+    payload.style = style;
+    payload.title = title;
   }
 
   let res: Response;
   try {
     res = await fetch(`${SUNO_BASE}/generate`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
-      },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify(payload),
       cache: "no-store",
     });
