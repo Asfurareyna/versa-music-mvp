@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:docs.sunoapi.org)",
+      "WebSearch",
+      "WebFetch(domain:docs.anthropic.com)",
+      "Bash(mkdir -p \"/Users/reynaasfura/Claude Projects/Class 7.15/.claude\")",
+      "Bash(mv \"/Users/reynaasfura/Claude Projects/Class 7.15/.claude/CLAUDE.md\" \"/Users/reynaasfura/Claude Projects/Class 7.15/CLAUDE.md\")",
+      "Bash(mkdir -p \"/Users/reynaasfura/Claude Projects/Class 7.15/.claude/agents\")"
+    ]
+  }
+}
